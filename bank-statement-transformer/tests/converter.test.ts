@@ -148,7 +148,7 @@ test("reconciles every row and the statement total", () => {
   );
 });
 
-test("coordinate pipeline supports wrapped descriptions", () => {
+test("coordinate pipeline supports wrapped descriptions and slash accounting dates", () => {
   const text =
     "EXTRACTO INTEGRADO\nAPLICAÇÕES\nDEPÓSITOS A ORDEM PARTICULARES\nPeríodo de 01-08-2026 a 31-08-2026";
   const words = [
@@ -163,7 +163,7 @@ test("coordinate pipeline supports wrapped descriptions", () => {
     word("Saldo", 10, 30),
     word("Contabilístico", 40, 30),
     word("em", 100, 30),
-    word("31-07-2026", 120, 30),
+    word("31/07/2026", 120, 30),
     word("1.000,00", 530, 30),
     word("01-08-26", 10, 50),
     word("31-07-26", 70, 50),
@@ -181,7 +181,7 @@ test("coordinate pipeline supports wrapped descriptions", () => {
     word("Saldo", 10, 100),
     word("Contabilístico", 40, 100),
     word("em", 100, 100),
-    word("31-08-2026", 120, 100),
+    word("31/08/2026", 120, 100),
     word("1.100,00", 530, 100),
   ];
   const statement = parseExtractedDocument([words], [text]);
@@ -303,13 +303,10 @@ test("writes byte-stable RFC-compatible CSV atomically", async () => {
   await writeCsv(statement, first);
   await writeCsv(statement, second);
   assert.deepEqual(await readFile(first), await readFile(second));
-  assert.equal(
-    (await readFile(first)).toString(),
-    'movement_date,description,amount\n2026-08-01,"LOJA, ""CENTRO""",0.01\n',
-  );
+  assert.equal((await readFile(first)).toString(), '2026-08-01,"LOJA, ""CENTRO""",0.01\n');
   const replacement = { ...statement, transactions: [] };
   await writeCsv(replacement, first);
-  assert.equal((await readFile(first)).toString(), "movement_date,description,amount\n");
+  assert.equal((await readFile(first)).toString(), "");
 });
 
 test("rejects a PDF extraction without native text", () => {

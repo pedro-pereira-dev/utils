@@ -77,7 +77,7 @@ const DATE_TOKEN_RE = /^\d{2}-\d{2}-(?:\d{2}|\d{4})$/;
 const MONEY_RE = /^(?:0|[1-9]\d{0,2}(?:\.\d{3})*|[1-9]\d*),\d{2}$/;
 const PERIOD_RE =
   /\bPERIODO\s+DE\s+(\d{2}-\d{2}-(?:\d{2}|\d{4}))\s+A\s+(\d{2}-\d{2}-(?:\d{2}|\d{4}))\b/g;
-const BALANCE_RE = /SALDO\s+CONTABILISTICO\s+EM\s+\d{2}-\d{2}-(?:\d{2}|\d{4})/;
+const BALANCE_RE = /SALDO\s+CONTABILISTICO\s+EM\s+\d{2}[-/]\d{2}[-/](?:\d{2}|\d{4})/;
 const LINE_TOLERANCE = 2.5;
 
 export function normalizeMarker(value: string): string {
@@ -477,20 +477,17 @@ export async function writeCsv(statement: Statement, outputPath: string): Promis
     dirname(outputPath),
     `.${basename(outputPath)}.${process.pid}.${Date.now()}.tmp`,
   );
-  const rows = [
-    "movement_date,description,amount",
-    ...statement.transactions.map((transaction) =>
-      [
-        dateToIso(transaction.movementDate),
-        csvField(transaction.description),
-        formatMoney(transaction.amount),
-      ].join(","),
-    ),
-  ];
+  const rows = statement.transactions.map((transaction) =>
+    [
+      dateToIso(transaction.movementDate),
+      csvField(transaction.description),
+      formatMoney(transaction.amount),
+    ].join(","),
+  );
   try {
     const handle = await open(temporaryPath, "wx");
     try {
-      await handle.writeFile(`${rows.join("\n")}\n`, "utf8");
+      await handle.writeFile(rows.length === 0 ? "" : `${rows.join("\n")}\n`, "utf8");
       await handle.sync();
     } finally {
       await handle.close();
